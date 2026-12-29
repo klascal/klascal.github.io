@@ -230,7 +230,12 @@ function save() {
           localStorage.setItem("dayView", input.value);
         }
       } else if (input.value != "on") {
-        localStorage.setItem(input.id, input.value);
+        // Zermelo toont de koppelcode met spaties, maar de API verwacht alleen cijfers
+        const value =
+          input.id == "authorizationCode"
+            ? input.value.replace(/\s/g, "")
+            : input.value;
+        localStorage.setItem(input.id, value);
         schoolName = localStorage.getItem("schoolName");
         authorizationCode = localStorage.getItem("authorizationCode");
       } else if (input.type == "checkbox") {
