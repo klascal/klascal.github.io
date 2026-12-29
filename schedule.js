@@ -877,9 +877,21 @@ async function fetchFullSubjectNames() {
 
   localStorage.setItem("subjects", JSON.stringify(subjects));
 }
-function clearUserData() {
+async function clearUserData() {
   localStorage.clear();
-  location.reload();
+  try {
+    // De cache bevat opgehaalde roosters. Bestaat niet zonder https
+    if ("caches" in window) {
+      const names = await caches.keys();
+      await Promise.all(
+        names
+          .filter((name) => name.startsWith("klascal"))
+          .map((name) => caches.delete(name))
+      );
+    }
+  } finally {
+    location.reload();
+  }
 }
 function switchDay(dir) {
   let behavior = "smooth";
