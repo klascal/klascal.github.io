@@ -230,7 +230,7 @@ function save() {
           localStorage.setItem("dayView", input.value);
         }
       } else if (input.value != "on") {
-        // Zermelo toont de koppelcode met spaties, maar de API verwacht alleen cijfers
+        // Zermelo toont de koppelcode met spaties bij de Portal, maar de API verwacht het zonder de spaties
         const value =
           input.id == "authorizationCode"
             ? input.value.replace(/\s/g, "")
