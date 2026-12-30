@@ -473,27 +473,43 @@ Date.prototype.getWeek = function () {
     )
   );
 };
-window.week = new Date().getWeek();
-window.year = new Date().getFullYear();
-const currentDay = new Date().getDay();
+// Jaar waar de ISO-week bij hoort: het jaar van de donderdag in die week
+Date.prototype.getWeekYear = function () {
+  const date = new Date(this.getTime());
+  date.setDate(date.getDate() + 3 - ((date.getDay() + 6) % 7));
+  return date.getFullYear();
+};
+// Maandag van een ISO-week. Week 1 is de week waar 4 januari in valt
+function getMonday(year, week) {
+  const date = new Date(year, 0, 4 + (week - 1) * 7);
+  date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+  return date;
+}
+const startDate = new Date();
+const currentDay = startDate.getDay();
 if (currentDay == 6 || currentDay == 0) {
-  window.week = window.week + 1;
+  startDate.setDate(startDate.getDate() + 2); // Toon in het weekend de volgende week
 }
-if (window.week == 53) {
-  window.week = 1;
-}
-if (week === 1 && new Date().getMonth() === 11) year++; // Week 1 can start in december
+window.week = startDate.getWeek();
+window.year = startDate.getWeekYear();
 fetchSchedule(window.year, window.week, "firstLoad");
 function getYearWeekFromDate(dateStr) {
   const d = new Date(dateStr);
   return {
-    year: d.getFullYear(),
+    year: d.getWeekYear(),
     week: d.getWeek(),
   };
 }
 async function fetchSchedule(year, week, isFirstLoad) {
-  if (!year) year = new Date().getFullYear();
-  if (!week) week = new Date().getWeek();
+  week = Number(week);
+  if (!year || !week) {
+    year = new Date().getWeekYear();
+    week = new Date().getWeek();
+  }
+  // Week 53 bestaat niet elk jaar, dus herleid jaar en week uit de maandag
+  const monday = getMonday(year, week);
+  year = monday.getWeekYear();
+  week = monday.getWeek();
   window.week = week;
   window.year = year;
   document.getElementById("weekInput").value = week;
@@ -540,8 +556,8 @@ async function fetchSchedule(year, week, isFirstLoad) {
 
   // Always show Monday to Friday
   for (let i = 0; i < 5; i++) {
-    const d = new Date(year, 0, 1 + (week - 1) * 7);
-    d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + i);
+    const d = new Date(monday);
+    d.setDate(d.getDate() + i);
     const key = d.toLocaleDateString([], {
       weekday: "long",
       month: "long",
@@ -744,9 +760,7 @@ async function fetchSchedule(year, week, isFirstLoad) {
   }
   // Vakanties
   if (!appointments[0]) {
-    const d = new Date(year, 0, 1 + (week - 1) * 7);
-    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    const month = d.getMonth() + 1;
+    const month = monday.getMonth() + 1;
     const holidays = {
       10: ["temp_preferences_eco", "Herfstvakantie!"],
       12: ["snowflake", "Kerstvakantie!"],
@@ -905,21 +919,16 @@ function switchDay(dir) {
   if (!document.getElementById("schedule").className.includes("dayEnabled")) {
     dayLength = 1;
   }
-  let week = window.week;
+  const monday = getMonday(window.year, window.week);
   if (dir == "next") {
     day++;
-    week++;
+    monday.setDate(monday.getDate() + 7);
   } else {
     day--;
-    week--;
+    monday.setDate(monday.getDate() - 7);
   }
-  if (week > 52) {
-    week = 1;
-    window.year++;
-  } else if (week == 0) {
-    week = 52;
-    window.year--;
-  }
+  const year = monday.getWeekYear();
+  const week = monday.getWeek();
   if (day == -1) {
     day = 4;
     behavior = "instant";
@@ -927,9 +936,9 @@ function switchDay(dir) {
       document.getElementById("schedule").style.opacity = 0;
     }
     if (!document.startViewTransition) {
-      fetchSchedule(window.year, week);
+      fetchSchedule(year, week);
     } else {
-      document.startViewTransition(() => fetchSchedule(window.year, week));
+      document.startViewTransition(() => fetchSchedule(year, week));
     }
   } else if (day > dayLength - 1) {
     day = 0;
@@ -938,9 +947,9 @@ function switchDay(dir) {
       document.getElementById("schedule").style.opacity = 0;
     }
     if (!document.startViewTransition) {
-      fetchSchedule(window.year, week);
+      fetchSchedule(year, week);
     } else {
-      document.startViewTransition(() => fetchSchedule(window.year, week));
+      document.startViewTransition(() => fetchSchedule(year, week));
     }
   }
   document.querySelector("body").scrollTo({
